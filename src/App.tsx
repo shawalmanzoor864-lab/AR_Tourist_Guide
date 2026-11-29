@@ -180,7 +180,8 @@ export default function App() {
 
   const handleSelectStop = useCallback(
     (stopId: string) => {
-      const found = stops.find((s) => s.id === stopId);
+      // Clicking any part of the 3D model (house, palace) plays the module's single voice-over
+      const found = stops.find((s) => s.id === stopId) ?? stops[0];
       if (!found) return;
       setActiveStopIdByModule((prev) => ({
         ...prev,
