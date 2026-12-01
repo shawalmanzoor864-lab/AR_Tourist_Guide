@@ -244,6 +244,11 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     scene.add(lahoreBuild.root);
     scene.add(japaneseBuild.root);
 
+    // Hide the old built-in cartoon guides until the real GLB models finish loading,
+    // so they never flash on screen first (they only come back if a GLB fails to load).
+    lahoreBuild.guideRig.bodyGroup.visible = false;
+    japaneseBuild.characterRig.bodyGroup.visible = false;
+
     // Subtle AR spatial floor reticle ring (visible in AR Backdrop / Live Camera modes)
     const arReticle = new THREE.Mesh(
       new THREE.RingGeometry(4.6, 4.72, 64),
@@ -315,7 +320,6 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     });
 
     function loadCustomModel(targetModule: ModuleId, url: string | null) {
-      // The Akbar Badshah model is a full standing figure, so it uses the same height as the Japanese guide
       const targetHeight = 1.78;
       const rig: CharacterRig =
         targetModule === 'lahore-fort' ? lahoreBuild.guideRig : japaneseBuild.characterRig;
