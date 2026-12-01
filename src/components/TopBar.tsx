@@ -21,16 +21,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   return (
     <header className="relative z-20 flex items-center justify-between gap-3 md:gap-8 px-3 md:px-6 h-16 bg-[#0e1116]/94 border-b border-white/10">
-      {/* Zone 1: Single-element Brand Wordmark */}
-      <button
-        type="button"
-        onClick={() => onSelectModule('lahore-fort')}
-        className="font-display text-base md:text-xl font-semibold tracking-tight text-[#f4f1ea] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
-      >
-        AR Tourist Guide
-      </button>
-
-      {/* Zone 2: 4 single-line navigation links */}
+      {/* 4 single-line navigation links */}
       <nav
         aria-label="Primary modules"
         className="flex items-center gap-4 md:gap-6 overflow-x-auto no-scrollbar text-xs md:text-sm font-medium"
