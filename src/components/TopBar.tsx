@@ -61,6 +61,18 @@ export const TopBar: React.FC<TopBarProps> = ({
 
         <button
           type="button"
+          onClick={() => onSelectModule('paris-eiffel')}
+          className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
+            activeModule === 'paris-eiffel'
+              ? 'text-[#f4f1ea] border-amber-500'
+              : 'text-[#a39e93] border-transparent hover:text-[#f4f1ea]'
+          }`}
+        >
+          Paris · Eiffel Tower
+        </button>
+
+        <button
+          type="button"
           onClick={onToggleArMode}
           className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
             arBackdropMode !== 'studio-3d'

@@ -11,7 +11,10 @@ import {
   LAHORE_FORT_VOICEOVER_STOP_IDS,
   LAHORE_FORT_VOICEOVER_URL,
   LightingPreset,
+  MODULE_LANGUAGES,
   ModuleId,
+  PARIS_EIFFEL_STOPS,
+  PARIS_VOICEOVER_URL,
   TourStop,
   VoiceLanguage,
 } from './data/tourData';
@@ -20,6 +23,7 @@ import { voiceEngine } from './utils/voiceEngine';
 function getScriptForLanguage(stop: TourStop, lang: VoiceLanguage): string {
   if (lang === 'ur' && stop.narrationUr) return stop.narrationUr;
   if (lang === 'ja' && stop.narrationJa) return stop.narrationJa;
+  if (lang === 'fr' && stop.narrationFr) return stop.narrationFr;
   return stop.narrationEn;
 }
 
@@ -28,6 +32,7 @@ export default function App() {
   const [activeStopIdByModule, setActiveStopIdByModule] = useState<Record<ModuleId, string>>({
     'lahore-fort': ALL_STOPS_BY_MODULE['lahore-fort'][0].id,
     'japanese-pavilion': ALL_STOPS_BY_MODULE['japanese-pavilion'][0].id,
+    'paris-eiffel': ALL_STOPS_BY_MODULE['paris-eiffel'][0].id,
   });
 
   const [voiceLanguage, setVoiceLanguage] = useState<VoiceLanguage>('en');
@@ -41,7 +46,7 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
 
   // Recorded voice-over audio (Lahore Fort)
-  const [customAudioMap] = useState<
+  const [customAudioMap, setCustomAudioMap] = useState<
     Record<string, { name: string; url: string }>
   >(() =>
     Object.fromEntries([
@@ -57,6 +62,32 @@ export default function App() {
     ]),
   );
 
+  // Paris recording: used for every Paris stop once public/audio/paris-voiceover.mp3 exists.
+  // Until then the Paris page uses the built-in narration voice.
+  useEffect(() => {
+    let cancelled = false;
+    fetch(PARIS_VOICEOVER_URL, { method: 'HEAD' })
+      .then((res) => {
+        const type = res.headers.get('content-type') ?? '';
+        if (cancelled || !res.ok || !/audio|mpeg|octet-stream/i.test(type)) return;
+        setCustomAudioMap((prev) => ({
+          ...prev,
+          ...Object.fromEntries(
+            PARIS_EIFFEL_STOPS.map((st) => [
+              st.id,
+              { name: 'Paris voice-over.mp3', url: PARIS_VOICEOVER_URL },
+            ]),
+          ),
+        }));
+      })
+      .catch(() => {
+        /* no recording available: keep the built-in narration */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Mutable 60fps speech amplitude ref passed into Three.js loop without re-renders
   const speechAmplitudeRef = useRef<number>(0);
 
@@ -66,8 +97,9 @@ export default function App() {
     return stops.find((s) => s.id === targetId) ?? stops[0];
   }, [activeModule, activeStopIdByModule, stops]);
 
-  const effectiveLang: VoiceLanguage =
-    activeModule === 'lahore-fort' && voiceLanguage === 'ja' ? 'en' : voiceLanguage;
+  const effectiveLang: VoiceLanguage = MODULE_LANGUAGES[activeModule].includes(voiceLanguage)
+    ? voiceLanguage
+    : 'en';
 
   // Stops with a recorded voice-over show their short summary instead of the old narration script
   const activeScript = useMemo(
@@ -168,8 +200,9 @@ export default function App() {
       const nextStops = ALL_STOPS_BY_MODULE[module];
       const nextId = activeStopIdByModule[module];
       const nextStop = nextStops.find((s) => s.id === nextId) ?? nextStops[0];
-      const nextLang: VoiceLanguage =
-        module === 'lahore-fort' && voiceLanguage === 'ja' ? 'en' : voiceLanguage;
+      const nextLang: VoiceLanguage = MODULE_LANGUAGES[module].includes(voiceLanguage)
+        ? voiceLanguage
+        : 'en';
       if (nextLang !== voiceLanguage) setVoiceLanguage(nextLang);
 
       voiceEngine.playSelectionChime(module);
@@ -265,7 +298,9 @@ export default function App() {
           <p className="text-xs text-[#e5dfd3]/85 bg-[#11151c]/80 border border-white/10 px-3.5 py-1.5 rounded-lg md:whitespace-nowrap max-w-[92vw]">
             {activeModule === 'lahore-fort'
               ? 'Click any Lahore Fort landmark in 3D or below for AR guide voice-over'
-              : 'Click the Japanese commander or the heritage house to hear voice-over'}
+              : activeModule === 'paris-eiffel'
+                ? 'Click the builder or the Eiffel Tower to hear voice-over'
+                : 'Click the Japanese commander or the heritage house to hear voice-over'}
           </p>
         </div>
 

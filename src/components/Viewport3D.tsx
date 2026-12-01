@@ -23,6 +23,7 @@ import {
   LAHORE_GUIDE_MODEL_URL,
   LahoreFortBuildResult,
 } from '../three/lahoreFortScene';
+import { buildParisScene, PARIS_BUILDER_MODEL_URL, ParisBuildResult } from '../three/parisScene';
 import { createProceduralTexturePack } from '../three/proceduralTextures';
 
 interface Viewport3DProps {
@@ -34,6 +35,7 @@ interface Viewport3DProps {
   lightingPreset: LightingPreset;
   customLahoreModelUrl: string | null;
   customJapaneseModelUrl: string | null;
+  customParisModelUrl?: string | null;
   onSelectStop: (stopId: string) => void;
   onCameraError: (message: string) => void;
 }
@@ -68,6 +70,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
   lightingPreset,
   customLahoreModelUrl,
   customJapaneseModelUrl,
+  customParisModelUrl = null,
   onSelectStop,
   onCameraError,
 }) => {
@@ -249,6 +252,10 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     lahoreBuild.guideRig.bodyGroup.visible = false;
     japaneseBuild.characterRig.bodyGroup.visible = false;
 
+    const parisBuild: ParisBuildResult = buildParisScene(textures, false);
+    scene.add(parisBuild.root);
+    parisBuild.characterRig.bodyGroup.visible = false;
+
     // Subtle AR spatial floor reticle ring (visible in AR Backdrop / Live Camera modes)
     const arReticle = new THREE.Mesh(
       new THREE.RingGeometry(4.6, 4.72, 64),
@@ -266,6 +273,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     // Animation Mixers for custom uploaded GLTF models
     let lahoreCustomMixer: THREE.AnimationMixer | null = null;
     let japaneseCustomMixer: THREE.AnimationMixer | null = null;
+    let parisCustomMixer: THREE.AnimationMixer | null = null;
     const gltfLoader = new GLTFLoader();
 
     function applySceneState() {
@@ -276,6 +284,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
 
       lahoreBuild.root.visible = mod === 'lahore-fort';
       japaneseBuild.root.visible = mod === 'japanese-pavilion';
+      parisBuild.root.visible = mod === 'paris-eiffel';
       arReticle.visible = isTransparentAr;
 
       if (isTransparentAr) {
@@ -283,12 +292,12 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         scene.fog = null;
         renderer.setClearColor(0x000000, 0);
       } else if (preset === 'twilight') {
-        const bgCol = mod === 'lahore-fort' ? 0x121622 : 0x101724;
+        const bgCol = mod === 'lahore-fort' ? 0x121622 : mod === 'paris-eiffel' ? 0x141a2e : 0x101724;
         scene.background = new THREE.Color(bgCol);
         scene.fog = new THREE.FogExp2(bgCol, 0.028);
         renderer.setClearColor(bgCol, 1);
       } else {
-        const bgCol = mod === 'lahore-fort' ? 0x1b1714 : 0x171b20;
+        const bgCol = mod === 'lahore-fort' ? 0x1b1714 : mod === 'paris-eiffel' ? 0x1c1a1f : 0x171b20;
         scene.background = new THREE.Color(bgCol);
         scene.fog = new THREE.FogExp2(bgCol, 0.025);
         renderer.setClearColor(bgCol, 1);
@@ -299,11 +308,13 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
         keyLight.intensity = 1.05;
         hemiLight.intensity = 0.55;
         japaneseBuild.interiorLight.intensity = 4.2;
+        parisBuild.towerLight.intensity = 4.2;
       } else {
         keyLight.color.setHex(0xffe4bd);
         keyLight.intensity = 1.85;
         hemiLight.intensity = 0.78;
         japaneseBuild.interiorLight.intensity = 2.4;
+        parisBuild.towerLight.intensity = 2.4;
       }
     }
 
@@ -322,13 +333,18 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     function loadCustomModel(targetModule: ModuleId, url: string | null) {
       const targetHeight = 1.78;
       const rig: CharacterRig =
-        targetModule === 'lahore-fort' ? lahoreBuild.guideRig : japaneseBuild.characterRig;
+        targetModule === 'lahore-fort'
+          ? lahoreBuild.guideRig
+          : targetModule === 'paris-eiffel'
+            ? parisBuild.characterRig
+            : japaneseBuild.characterRig;
 
       // Clear previous custom children
       while (rig.customModelContainer.children.length > 0) {
         rig.customModelContainer.remove(rig.customModelContainer.children[0]);
       }
       if (targetModule === 'lahore-fort') lahoreCustomMixer = null;
+      else if (targetModule === 'paris-eiffel') parisCustomMixer = null;
       else japaneseCustomMixer = null;
 
       if (!url) {
@@ -373,6 +389,7 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             const mixer = new THREE.AnimationMixer(model);
             gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
             if (targetModule === 'lahore-fort') lahoreCustomMixer = mixer;
+            else if (targetModule === 'paris-eiffel') parisCustomMixer = mixer;
             else japaneseCustomMixer = mixer;
           }
         },
@@ -414,7 +431,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
       const targets =
         activeModuleRef.current === 'lahore-fort'
           ? lahoreBuild.clickableTargets
-          : japaneseBuild.clickableTargets;
+          : activeModuleRef.current === 'paris-eiffel'
+            ? parisBuild.clickableTargets
+            : japaneseBuild.clickableTargets;
       const hits = raycaster.intersectObjects(targets, false);
       renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
     };
@@ -431,7 +450,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
       const targets =
         activeModuleRef.current === 'lahore-fort'
           ? lahoreBuild.clickableTargets
-          : japaneseBuild.clickableTargets;
+          : activeModuleRef.current === 'paris-eiffel'
+            ? parisBuild.clickableTargets
+            : japaneseBuild.clickableTargets;
       const hits = raycaster.intersectObjects(targets, false);
       if (hits.length > 0) {
         const landmarkId = hits[0].object.userData.landmarkId as string | undefined;
@@ -555,6 +576,15 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
             isActive ? 0x059669 : 0xd97706,
           );
         });
+      } else if (activeModuleRef.current === 'paris-eiffel') {
+        // Paris Module: the builder stands still in front of the Eiffel Tower, facing the camera
+        const pRoot = parisBuild.characterRig.root;
+        pRoot.rotation.y = 0;
+        pRoot.position.y = 0;
+        parisBuild.characterRig.customModelContainer.position.y = 0;
+        animateRigSpeaking(parisBuild.characterRig, elapsed, delta, speaking, amp);
+        parisBuild.characterRig.customModelContainer.position.y = 0;
+        if (parisCustomMixer) parisCustomMixer.update(delta);
       } else {
         // Japanese Pavilion Module: still commander standing in front of the heritage house
         const jRoot = japaneseBuild.characterRig.root;
@@ -604,6 +634,10 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
     sceneControlRef.current?.applySceneState();
   }, [activeModule, arBackdropMode, lightingPreset]);
 
+  useEffect(() => {
+    sceneControlRef.current?.loadCustomModel('paris-eiffel', customParisModelUrl ?? PARIS_BUILDER_MODEL_URL);
+  }, [customParisModelUrl]);
+
   // Sync custom uploaded .glb models
   useEffect(() => {
     sceneControlRef.current?.loadCustomModel('lahore-fort', customLahoreModelUrl ?? LAHORE_GUIDE_MODEL_URL);
@@ -626,7 +660,9 @@ export const Viewport3D: React.FC<Viewport3DProps> = ({
           alt={
             activeModule === 'lahore-fort'
               ? 'Lahore Fort courtyard AR backdrop'
-              : 'Traditional Japanese machiya garden AR backdrop'
+              : activeModule === 'paris-eiffel'
+                ? 'Paris Eiffel Tower AR backdrop'
+                : 'Traditional Japanese machiya garden AR backdrop'
           }
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover opacity-85 pointer-events-none select-none"

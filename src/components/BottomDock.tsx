@@ -85,7 +85,13 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           { id: 'en', label: 'English' },
           { id: 'ur', label: 'Urdu Mix' },
         ]
-      : [
+      : activeModule === 'paris-eiffel'
+        ? [
+            { id: 'en', label: 'English' },
+            { id: 'fr', label: 'French' },
+            { id: 'ur', label: 'Urdu Mix' },
+          ]
+        : [
           { id: 'en', label: 'English' },
           { id: 'ja', label: 'Japanese' },
           { id: 'ur', label: 'Urdu Mix' },
@@ -100,7 +106,11 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   const infoBlock = (
     <div className={`min-w-0 ${isMobile ? '' : 'flex-1'}`}>
       <div className="flex items-center gap-2 text-xs text-[#a39e93] mb-0.5 flex-wrap">
-        <span>{activeModule === 'lahore-fort' ? 'Lahore Fort · Shahi Qila' : 'Japanese Heritage Module'}</span>
+        <span>{activeModule === 'lahore-fort'
+            ? 'Lahore Fort · Shahi Qila'
+            : activeModule === 'paris-eiffel'
+              ? 'Paris · Eiffel Tower'
+              : 'Japanese Heritage Module'}</span>
         <span aria-hidden="true">·</span>
         <span>{activeStop.era}</span>
         {hasCustomAudioForStop && (

@@ -49,7 +49,11 @@ class VoiceOverEngine {
       const now = ctx.currentTime;
       // Mughal modal warmth vs Japanese Hirajoshi pentatonic chime
       const notes =
-        module === 'lahore-fort' ? [293.66, 369.99, 440.0, 587.33] : [329.63, 349.23, 493.88, 659.25];
+        module === 'lahore-fort'
+          ? [293.66, 369.99, 440.0, 587.33]
+          : module === 'paris-eiffel'
+            ? [261.63, 329.63, 392.0, 523.25]
+            : [329.63, 349.23, 493.88, 659.25];
 
       notes.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
@@ -107,6 +111,14 @@ class VoiceOverEngine {
     if (lang === 'ja') {
       return (
         voices.find((v) => v.lang.toLowerCase().startsWith('ja')) ??
+        voices.find((v) => v.lang.toLowerCase().startsWith('en')) ??
+        voices[0]
+      );
+    }
+
+    if (lang === 'fr') {
+      return (
+        voices.find((v) => v.lang.toLowerCase().startsWith('fr')) ??
         voices.find((v) => v.lang.toLowerCase().startsWith('en')) ??
         voices[0]
       );
@@ -219,7 +231,8 @@ class VoiceOverEngine {
       utterance.voice = voice;
       utterance.lang = voice.lang;
     } else {
-      utterance.lang = lang === 'ja' ? 'ja-JP' : lang === 'ur' ? 'ur-PK' : 'en-US';
+      utterance.lang =
+        lang === 'ja' ? 'ja-JP' : lang === 'ur' ? 'ur-PK' : lang === 'fr' ? 'fr-FR' : 'en-US';
     }
 
     utterance.onstart = () => {
